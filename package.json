@@ -1,0 +1,6 @@
+{
+  "name": "coldeasy-market-register",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=20" }
+}

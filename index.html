@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ColdEasy Market Register</title>
+<meta name="claude:search" content="A sales prospecting tool that maps fresh-produce wholesale markets across South India and ranks them by vendor count, daily tonnage and crop focus. Each market has official contacts, sources, a ready email draft and a deal stage the team updates. Looks like a CRM with a map, a ranked list and a pipeline board.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f0f0f);--ink:light-dark(#111111,#f2f2f2);--mute:light-dark(#666666,#a3a3a3);--line:light-dark(#e2e2e2,#2e2e2e);--panel:light-dark(#f4f4f4,#1b1b1b);--ice:light-dark(#111111,#f2f2f2);--deep:#111111;--tomato:#d63a2f;--onion:#8e3b9e;--flower:#e09a00;--fruit:#f06b1d;--veg:#2f9e44;--potato:#8a6a3b;--mixed:#4a6b8a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Archivo,Inter,sans-serif;line-height:1.1;margin:0}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--ice);outline-offset:2px}
+a{color:var(--ice)}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--deep);color:#ffffff;padding:14px 20px 0}
+.hrow{max-width:1400px;margin:0 auto;display:flex;flex-wrap:wrap;gap:10px 24px;align-items:flex-end;justify-content:space-between}
+header h1{font-size:28px;font-weight:800;letter-spacing:-.01em}
+header p{margin:4px 0 0;color:#b5b5b5;font-size:14px}
+nav{display:flex;gap:4px}
+nav a{color:#d0d0d0;text-decoration:none;padding:10px 16px;border-radius:8px 8px 0 0;font-weight:600;min-height:44px;display:flex;align-items:center}
+nav a[aria-current=page]{background:var(--bg);color:var(--ink)}
+#sync{font-size:12px;color:#b5b5b5;padding-bottom:12px}
+</style>
+<header>
+  <div class="hrow">
+    <div>
+      <h1>Market Register</h1>
+      <p>Where ColdEasy Boxes and Onion Keepers can sell: South India's fresh-produce markets, ranked by vendors and volume.</p>
+    </div>
+    <div id="sync">Connecting to team data…</div>
+  </div>
+  <div class="hrow"><nav id="nav">
+    <a href="#markets" data-v="markets">Markets</a>
+    <a href="#pipeline" data-v="pipeline">Pipeline</a>
+    <a href="#today" data-v="today">Today</a>
+  </nav></div>
+</header>
+
+<style>
+main{max-width:1400px;margin:0 auto;padding:16px 20px 40px}
+.view[hidden]{display:none}
+#markets{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:20px}
+@media(max-width:980px){#markets{grid-template-columns:minmax(0,1fr)}}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.filters select,.filters input{min-height:44px;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:0 10px;font-size:16px}
+.filters input[type=search]{flex:1 1 180px}
+#zoom .btn[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#map{width:100%;max-height:78vh;background:light-dark(#fafafa,#141414);border:1px solid var(--line);border-radius:12px;display:block;touch-action:manipulation}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mute);margin:8px 0 0}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+details.weights{margin-top:14px;border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+details.weights summary{cursor:pointer;font-weight:600;min-height:32px;display:flex;align-items:center}
+.wgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 18px;margin-top:8px}
+@media(max-width:600px){.wgrid{grid-template-columns:minmax(0,1fr)}}
+.wgrid label{display:flex;flex-direction:column;font-size:13px;color:var(--mute)}
+.wgrid input[type=range]{width:100%;accent-color:var(--ice);min-height:32px}
+.wgrid output{color:var(--ink);font-weight:600}
+.note{font-size:13px;color:var(--mute)}
+</style>
+<main>
+<section id="markets" class="view">
+  <div>
+    <div class="filters">
+      <input type="search" id="q" placeholder="Find a market or city" aria-label="Find a market">
+      <select id="fState" aria-label="State"><option value="">All states</option></select>
+      <select id="fFocus" aria-label="Crop focus"><option value="">Every crop</option></select>
+      <select id="fFit" aria-label="Product fit"><option value="">Either product</option><option value="box">ColdEasy Box</option><option value="onion">Onion Keeper</option></select>
+      <select id="fStage" aria-label="Stage"><option value="">Every stage</option></select>
+      <select id="fContact" aria-label="Contact"><option value="">Any contact</option><option value="phone">Has a phone</option><option value="email">Has an email</option><option value="none">Needs a contact</option></select>
+    </div>
+    <div id="zoom" class="filters" role="group" aria-label="Map area"><button class="btn" data-r="south" aria-pressed="true">All South India</button><button class="btn" data-r="hyd" aria-pressed="false">Hyderabad</button><button class="btn" data-r="blr" aria-pressed="false">Bengaluru–Kolar–Mysuru</button></div>
+    <svg id="map" role="img" aria-label="Map of South India with markets coloured by crop focus"></svg>
+    <div class="legend" id="legend"></div>
+    <p class="note">Circle size = number of vendors and traders. Hollow circle = vendor count not published. Square = ColdEasy factory, Gopanpally.</p>
+    <details class="weights" id="wbox">
+      <summary>What drives the ranking</summary>
+      <p class="note">Each market gets a sales-potential score out of 100. Move a slider to change what matters; the list re-ranks at once.</p>
+      <div class="wgrid">
+        <label>Vendors and traders in the market <output id="oV"></output><input type="range" id="wV" min="0" max="60" value="35"></label>
+        <label>Tonnes of produce a day <output id="oT"></output><input type="range" id="wT" min="0" max="60" value="30"></label>
+        <label>How perishable the main crop is <output id="oP"></output><input type="range" id="wP" min="0" max="40" value="20"></label>
+        <label>Who buys there (vendors, farmers, traders) <output id="oB"></output><input type="range" id="wB" min="0" max="30" value="10"></label>
+        <label>Closeness to Gopanpally factory <output id="oD"></output><input type="range" id="wD" min="0" max="20" value="5"></label>
+        <label>Assumed adoption for unit estimate <output id="oA"></output><input type="range" id="wA" min="1" max="30" value="10"></label>
+      </div>
+    </details>
+  </div>
+
+<style>
+.listhead{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.listhead h2{font-size:22px}
+.btn{min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);font-weight:600}
+.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#list{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+#list li{border-bottom:1px solid var(--line)}
+#list button.row{all:unset;box-sizing:border-box;display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;width:100%;padding:12px 6px;cursor:pointer;align-items:center}
+#list button.row:hover,#list li.sel button.row{background:var(--panel)}
+#list button.row:focus-visible{outline:3px solid var(--ice)}
+.score{width:44px;height:44px;border-radius:10px;display:grid;place-items:center;font:700 17px Archivo,sans-serif;color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}
+.rname{font-weight:600;font-size:16px}
+.rmeta{font-size:13px;color:var(--mute)}
+.chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.chip{font-size:12px;padding:2px 8px;border-radius:99px;background:var(--panel);border:1px solid var(--line);white-space:nowrap}
+.chip.c{color:#fff;border:0}
+.rnum{text-align:right;font-size:13px;color:var(--mute);white-space:nowrap}
+.rnum b{display:block;color:var(--ink);font-size:15px}
+</style>
+  <div>
+    <div class="listhead">
+      <h2 id="lcount">Markets</h2>
+      <button class="btn" id="copyCsv">Copy list as CSV</button>
+    </div>
+    <ol id="list"></ol>
+    <p class="note" id="ldisc">Figures come from news reports, state marketing boards and Agmarknet market profiles; each market's sources are linked in its detail. Contacts marked "verify" come from official profiles that may be a few years old: confirm by phone before a visit.</p>
+  </div>
+</section>
+
+<style>
+#pipeline .board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(230px,1fr);gap:12px;overflow-x:auto;padding-bottom:10px}
+.col{background:var(--panel);border-radius:12px;padding:10px;min-height:200px}
+.col h3{font-size:15px;display:flex;justify-content:space-between;margin-bottom:8px}
+.card{all:unset;box-sizing:border-box;display:block;width:100%;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:8px;cursor:pointer}
+.card:focus-visible{outline:3px solid var(--ice)}
+.card b{display:block}
+.card span{font-size:13px;color:var(--mute)}
+</style>
+<section id="pipeline" class="view" hidden>
+  <div class="listhead"><h2>Pipeline</h2><span class="note">Open a card to change its stage, owner, next step and notes. Everyone on the team sees the same board.</span></div>
+  <div class="board" id="board"></div>
+</section>
+
+<style>
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin:8px 0 20px}
+.kpi{background:var(--panel);border-radius:12px;padding:14px}
+.kpi b{display:block;font:800 30px Archivo,sans-serif}
+.kpi span{font-size:13px;color:var(--mute)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
+@media(max-width:900px){.two{grid-template-columns:minmax(0,1fr)}}
+.tlist{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.tlist li{border-bottom:1px solid var(--line)}
+.tlist button{all:unset;box-sizing:border-box;width:100%;display:flex;justify-content:space-between;gap:10px;padding:12px 6px;cursor:pointer}
+.tlist button:hover{background:var(--panel)}
+.tlist button:focus-visible{outline:3px solid var(--ice)}
+.late{color:var(--tomato);font-weight:600}
+</style>
+<section id="today" class="view" hidden>
+  <h2 id="tdate" style="font-size:26px"></h2>
+  <div class="kpis" id="kpis"></div>
+  <div class="two">
+    <div><h3 style="font-size:18px;margin-bottom:8px">Due today and overdue</h3><ol class="tlist" id="due"></ol></div>
+    <div><h3 style="font-size:18px;margin-bottom:8px">Call next: highest potential, not yet contacted</h3><ol class="tlist" id="next"></ol></div>
+  </div>
+</section>
+</main>
+
+<style>
+#dlg{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;justify-content:flex-end;z-index:20}
+#dlg[hidden]{display:none}
+.drawer{background:var(--bg);width:min(760px,100%);height:100%;overflow-y:auto;padding:20px 22px 60px;box-shadow:-8px 0 30px rgba(0,0,0,.2)}
+.dtop{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.drawer h2{font-size:30px}
+.sub{color:var(--mute);margin-top:4px}
+.stages{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0}
+.stages button{min-height:40px;padding:0 12px;border-radius:99px;border:1px solid var(--line);background:var(--bg);font-size:14px}
+.stages button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:10px 0}
+.fig{background:var(--panel);border-radius:10px;padding:10px 12px}
+.fig b{display:block;font:800 22px Archivo,sans-serif;color:var(--ink)!important}
+.fig span{font-size:12px;color:var(--mute)}
+.drawer h3{font-size:17px;margin:22px 0 8px}
+.mix{display:flex;height:22px;border-radius:6px;overflow:hidden}
+.mix div{height:100%}
+.mixl{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;color:var(--mute);margin-top:6px}
+.bars div.b{display:grid;grid-template-columns:150px minmax(0,1fr) 40px;gap:8px;align-items:center;font-size:13px;margin:4px 0}
+.bars .track{background:var(--panel);height:10px;border-radius:5px;overflow:hidden}
+.bars .fill{background:var(--ice);height:100%}
+table.ct{width:100%;border-collapse:collapse;font-size:14px}
+.ct th,.ct td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+.ct th{font-size:12px;color:var(--mute);font-weight:600}
+.tag{font-size:11px;padding:2px 7px;border-radius:99px;white-space:nowrap}
+.tag.ok{background:#dff3e4;color:#1d5f2c}.tag.ver{background:#fff1cc;color:#6b4d00}.tag.no{background:#fde2df;color:#8a2219}
+.mail{background:var(--panel);border-radius:10px;padding:14px;white-space:pre-wrap;font-size:14px}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+@media(max-width:560px){.row2{grid-template-columns:minmax(0,1fr)}}
+.fld{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute)}
+.fld input,.fld textarea,.fld select{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:10px;font-size:16px;min-height:44px}
+.fld textarea{min-height:90px;resize:vertical}
+.src{font-size:13px;padding-left:18px}
+.saved{font-size:13px;color:var(--ink);margin-left:8px}
+@media(max-width:600px){.ct thead{display:none}.ct tr{display:grid;padding:8px 0}.ct td{border:0;padding:2px 0}}
+</style>
+<div id="dlg" hidden><div class="drawer" role="dialog" aria-modal="true" aria-labelledby="dName" id="drawer"></div></div>
+
+<script>
+{
+/* ---------- data ---------- */
+const HQ={name:"ColdEasy factory, Gopanpally",lat:17.4565,lng:78.3247};
+const CROPS={tomato:["Tomato","var(--tomato)"],onion:["Onion","var(--onion)"],flower:["Flowers","var(--flower)"],fruit:["Fruit","var(--fruit)"],veg:["Vegetables & greens","var(--veg)"],potato:["Potato","var(--potato)"],mixed:["Mixed fresh produce","var(--mixed)"],other:["Grains & other","#9aa5a2"]};
+const PERISH={flower:20,veg:18,tomato:18,fruit:16,mixed:16,onion:13,potato:8};
+const BUYER={vendor:["Retail vendors buy here",10],farmer:["Farmers sell here",8],trader:["Trader and stockist hub",6]};
+const STAGES=[["prospect","To contact"],["contacted","Called / emailed"],["meeting","Meeting set"],["demo","Demo at market"],["pilot","Pilot order"],["won","Won"],["lost","Lost / not now"]];
+const S=(label,url)=>({label,url});
+const C=(role,name,phone,email,status,src)=>({role,name,phone,email,status,src});
+
+const M=[
+{id:"koyambedu",name:"Koyambedu Wholesale Market Complex",city:"Chennai",state:"Tamil Nadu",lat:13.0694,lng:80.1948,focus:"mixed",buyer:"vendor",
+ t:6500,tNote:"6,500 t of goods a day (CMDA, 2024). Traders say 7,000–8,000 t of vegetables alone on normal days, 12,000–15,000 t in the Dec–Jan peak.",
+ v:3855,vNote:"3,855 approved shops: 1,951 vegetable, 941 fruit, 471 flower, 492 other. Over 2,000 of them are retail shops.",
+ mix:{veg:51,fruit:24,flower:12,other:13},mixNote:"Share of shops by type",
+ why:"The largest perishables market in South India. Thousands of small retail shops and vendors buying daily: the single biggest pool of ColdEasy Box buyers. Traders report 250–300 t of vegetables thrown away a day in slow seasons.",
+ contacts:[C("Chief Administrative Officer, Market Management Committee (runs the complex)","","","","no","CMDA"),C("CMDA head office (Market Management Committee is part of CMDA)","","+91 44 2841 4855","","ver","CMDA contacts page"),C("Koyambedu Vegetables, Fruits and Flowers Merchants' Association","P. Sukumaran, secretary","","","no","DT Next"),C("Koyambedu Semi-Wholesale Vegetable Traders Association","S.S. Muthukumar, president","","","no","DT Next")],
+ src:[S("CMDA: Expression of Interest, flower waste (shop counts, 6,500 t/day)","https://cmdachennai.gov.in/pdfs/tenders/Collection-FlowerWaste-KWMC/EOI.pdf"),S("DT Next: arrivals 7,000–15,000 t","https://www.dtnext.in/amp/story/news/chennai/vegetable-prices-crash-at-koyambedu-amid-glut-poor-demand"),S("DT Next: traders association, shop mix","https://www.dtnext.in/news/chennai/pain-points-traders-raise-a-stink-over-waste-at-koyambedu"),S("CMDA contacts","https://onlineppa.tn.gov.in/node/53")]},
+
+{id:"bowenpally",name:"Bowenpally Vegetable Market",city:"Hyderabad (Secunderabad)",state:"Telangana",lat:17.4766,lng:78.4847,focus:"veg",buyer:"vendor",
+ t:null,tFloor:500,tNote:"Daily tonnage not published. Hyderabad's largest vegetable market, bigger than Gudimalkapur (about 400 t/day). Turns about 10 t of waste a day into electricity.",
+ v:657,vNote:"83 licensed traders and 174 commission agents (Agmarknet profile), plus about 400 vendors (Street Vendors Association).",
+ mix:{potato:40,tomato:22,veg:38},mixNote:"Agmarknet profile arrival table",
+ why:"Hyderabad's main vegetable wholesale yard, near the factory. Hundreds of vendors and commission agents, and a market committee already known for innovation (its waste-to-power plant). A strong home-market reference site.",
+ contacts:[C("Agricultural Market Committee, Bowenpally (secretary)","Y.J. Padma Harsha","040-2775 1412","","ver","Agmarknet profile"),C("Chairman, AMC Bowenpally","G. Narender Goud","040-2775 1412","","ver","Agmarknet profile")],
+ src:[S("Agmarknet market profile (via BharatKheti)","https://www.bharatkheti.com/mandi/telangana/hyderabad/bowenpally"),S("Telangana Today: waste to electricity","https://telanganatoday.com/watch-this-vegetable-market-in-hyderabad-turns-waste-into-wealth"),S("Hans India: about 400 vendors","https://thehansindia.com/news/cities/hyderabad/secunderabad-monda-market-makeover-put-on-the-backburner-582722")]},
+
+{id:"gudimalkapur",name:"Gudimalkapur Vegetable & Flower Market",city:"Hyderabad (Mehdipatnam)",state:"Telangana",lat:17.3797,lng:78.4358,focus:"flower",buyer:"vendor",
+ t:420,tNote:"About 400 t of vegetables and 20 t of flowers a day, from 200–300 vehicles.",
+ v:null,vNote:"Count not published. 13 market halls; many hawkers sell outside the yard. Telangana's largest wholesale flower market.",
+ mix:{veg:95,flower:5},mixNote:"By weight (flowers are light but high-value)",
+ why:"Telangana's biggest flower market plus Hyderabad's second vegetable yard, 10 km from the factory. Flowers wilt within hours: the strongest spoilage story for the Box, and vendors here buy small lots daily.",
+ contacts:[C("Gudimalkapur Agricultural Market Committee","B. Revanth, Grade-3 secretary","","","no","Telangana Today, 2026")],
+ src:[S("Hans India: 400 t vegetables, 20 t flowers","https://www.thehansindia.com/news/cities/hyderabad/hyderabad-tomato-prices-ease-as-arrivals-pick-up-in-city-679424"),S("Telangana Today: market committee secretary","https://telanganatoday.com/hyderabad-gudimalkapur-flower-market-gears-up-for-ganesh-chaturthi-rush"),S("IndToday: 13 market halls","https://indtoday.com/?p=172972")]},
+
+{id:"malakpet",name:"Malakpet Onion Market (Mahboob Mansion)",city:"Hyderabad",state:"Telangana",lat:17.372,lng:78.498,focus:"onion",buyer:"trader",
+ t:6800,tNote:"Averages about 6,800 t a day to meet the city's needs (Telangana Today, Sept 2026); about 200 trucks a day normally.",
+ v:null,vNote:"Count not published. Large wholesale and distribution firms buy truckloads from Maharashtra, Karnataka and MP.",
+ mix:{onion:100},mixNote:"Hyderabad's primary onion hub",
+ why:"Hyderabad's main onion hub, 20 km from the factory. Traders hold stock through price swings and lose it to moisture: the natural first market for the Onion Keeper.",
+ contacts:[C("Dept. of Agricultural Marketing, Telangana (oversees the Hyderabad market committee)","","040-2403 6090","","ver","Third-party directory")],
+ src:[S("Telangana Today: 6,800 t/day","https://telanganatoday.com/onion-prices-hit-rs-60-70-per-kg-in-hyderabad-as-arrivals-fall"),S("Siasat: about 200 trucks a day","https://www.siasat.com/telangana-sees-skyrocketing-onion-rates-distressing-consumers-3130368/amp/"),S("Directory listing for the department","https://indiacustomercare.com/telangana-agricultural-marketing-department-no-040-2403-6090")]},
+
+{id:"batasingaram",name:"Batasingaram Fruit Market (ex-Kothapet)",city:"Hyderabad (Hayathnagar)",state:"Telangana",lat:17.32,lng:78.63,focus:"fruit",buyer:"trader",
+ t:2300,tSeason:true,tNote:"Seasonal peak: 3.48 lakh quintals of mango in the first fortnight of May (about 2,300 t/day). Off-season volumes are far lower.",
+ v:502,vNote:"250 traders and 252 commission agents (Agmarknet profile for the old Gaddiannaram market, before the move).",
+ mix:{fruit:100},mixNote:"Hyderabad's only regulated wholesale fruit market",
+ why:"All of Hyderabad's wholesale fruit passes through here, and fruit sellers across the city buy from these agents. Good for a dealer or bulk deal; ripening and holding fruit is a daily pain.",
+ contacts:[C("Fruit market secretary","Ch. Narsimha Reddy","","","no","Telangana Today"),C("AMC Gaddiannaram (old profile, secretary)","V. Yellaiah","7330733141","","ver","Agmarknet profile"),C("AMC Gaddiannaram office","","040-2405 3479","","ver","Agmarknet profile")],
+ src:[S("Telangana Today: mango arrivals, secretary","https://telanganatoday.com/enjoy-mangoes-at-affordable-prices"),S("Agmarknet profile, Gaddiannaram (via BharatKheti)","https://www.bharatkheti.com/mandi/telangana/hyderabad/gaddiannaram"),S("The Hindu via inkl: move to Batasingaram","https://www.inkl.com/news/kothapet-fruit-market-is-history-now")]},
+
+{id:"monda",name:"Monda Market",city:"Secunderabad",state:"Telangana",lat:17.4342,lng:78.4967,focus:"veg",buyer:"vendor",
+ t:null,tFloor:100,tNote:"Retail market; tonnage not published.",
+ v:1200,vNote:"About 1,200 street vendors (Street Vendors Association); officially about 375 traders.",
+ mix:null,
+ why:"Pure retail: 1,200 street vendors selling vegetables, fruit and flowers in the open. Exactly the buyer in ColdEasy's Hyderabad testimonial, and one association can open the door to all of them.",
+ contacts:[C("Street Vendors Association (member, Town Vending Committee)","James John, president","","","no","Hans India"),C("General Merchants Association of Secunderabad","Y. Pentaiah, president (2015)","","","no","Hans India")],
+ src:[S("Hans India: 1,200 street vendors","https://thehansindia.com/news/cities/hyderabad/secunderabad-monda-market-makeover-put-on-the-backburner-582722"),S("Wikipedia: Monda Market","https://en.wikipedia.org/wiki/Monda_Market")]},
+
+{id:"yeshwanthpur",name:"Yeshwanthpur APMC Yard (and Dasanapura)",city:"Bengaluru",state:"Karnataka",lat:13.025,lng:77.54,focus:"onion",buyer:"trader",
+ t:3600,tNote:"About 3,600 t of onions and potatoes a day. Onion and potato traders are being moved to the Dasanapura sub-yard.",
+ v:3400,vNote:"1,803 licensed traders and 1,597 commission agents (Agmarknet profile; includes grain traders).",
+ mix:{onion:44,potato:15,other:41},mixNote:"Agmarknet profile arrival table",
+ why:"Karnataka's largest market and one of South India's biggest for onions. A very large, organised trader base with an active Onion & Potato Traders' Association: the main Onion Keeper prize in Karnataka.",
+ contacts:[C("APMC Bengaluru, secretary","M. Anila Kumari","080-2357 3515","","ver","Agmarknet profile"),C("APMC Bengaluru office","","080-2337 1695","","ver","Agmarknet profile"),C("Onion and Potato Traders' Association","Uday Shankar, president","","","no","Deccan Herald, 2025")],
+ src:[S("Citizen Matters: 3,600 t onions and potatoes","https://citizenmatters.in/bengaluru-apmc-system-yeshwanthpur-yard-explainer-farmers-protest-53193"),S("Agmarknet profile (via BharatKheti)","https://www.bharatkheti.com/mandi/karnataka/bangalore/bangalore"),S("Deccan Herald: move to Dasanapura","https://www.deccanherald.com/india/karnataka/bengaluru/yeshwantpur-s-apmc-traders-brace-for-move-to-dasanapura-market-by-june-1-3559901")]},
+
+{id:"krmarket",name:"K.R. Market (City Market) & Kalasipalya yard",city:"Bengaluru",state:"Karnataka",lat:12.964,lng:77.577,focus:"flower",buyer:"vendor",
+ t:300,tPartial:true,tNote:"The adjacent Kalasipalya regulated yard takes about 280–300 t of vegetables a day; flower volumes not published.",
+ v:308,vNote:"Flower market: 148 wholesale shops and 160 retail outlets, plus about 170 flower-growing companies and countless street hawkers.",
+ mix:null,
+ why:"One of Asia's oldest and largest flower bazaars, plus a big vegetable trade, in the heart of Bengaluru. Flower and vegetable hawkers buy here before dawn and sell all day in the heat.",
+ contacts:[],
+ src:[S("Gulf News: shop counts in the flower market","https://gulfnews.com/amp/story/world%2Fasia%2Findia%2Fa-floral-tribute-to-bengaluru--indias-garden-city-1.93305872"),S("Citizen Matters: Kalasipalya yard 280 t","https://citizenmatters.in/articles/bangalore-vegetable-supply-chain"),S("Citizen Matters: flower trade","https://citizenmatters.in/articles/kr-market-flower-trading-bangalore-valentines-day")]},
+
+{id:"binnymill",name:"Binny Mill (Binnypete) Fruit & Vegetable APMC",city:"Bengaluru",state:"Karnataka",lat:12.9705,lng:77.564,focus:"fruit",buyer:"vendor",
+ t:1200,tNote:"Over 1,200 t of more than 40 kinds of fruit and vegetables a day, sold mostly within the city.",
+ v:null,vNote:"Count not published.",
+ mix:null,
+ why:"Bengaluru's city-facing fruit and vegetable yard: its produce goes straight to the city's retailers and pushcarts. A good place to reach many vendors at once.",
+ contacts:[C("APMC secretary (Binnypete)","Suma","","","no","Deccan Herald, Mar 2026")],
+ src:[S("Citizen Matters: 1,200 t a day","https://citizenmatters.in/bengaluru-apmc-system-yeshwanthpur-yard-explainer-farmers-protest-53193"),S("Deccan Herald: Binnypete APMC, secretary","https://www.deccanherald.com/india/karnataka/bengaluru/prices-tumble-as-fruits-flood-bengaluru-markets-after-bumper-harvest-3928527")]},
+
+{id:"kolar",name:"Kolar APMC",city:"Kolar",state:"Karnataka",lat:13.136,lng:78.129,focus:"tomato",buyer:"farmer",
+ t:3000,tNote:"2,000–3,500 t of tomatoes a day; 34,350 quintals on one glut day; up to 3 lakh 15-kg crates a day in May–Sept.",
+ v:570,vNote:"332 licensed traders and 238 commission agents (Agmarknet profile). About 5,000 farmers, traders and workers use the yard daily.",
+ mix:{tomato:94,veg:6},mixNote:"Agmarknet profile arrival table",
+ why:"Asia's second-largest tomato market. Thousands of smallholder tomato farmers come here daily and lose money in every glut: a farmer channel for the Box, through the APMC and commission agents.",
+ contacts:[C("APMC Kolar office","","08152-210090","apmckolar@rediffmail.com","ver","Agmarknet profile"),C("APMC Kolar secretary","Prashanth (2025); profile lists T.S. Ravikumar","9916784767","","ver","Deccan Herald / Agmarknet")],
+ src:[S("Deccan Herald: 3,500 t → 2,000 t","https://www.deccanherald.com/amp/story/india%2Fkarnataka%2Ftomato-prices-skyrocket-as-excess-rains-hit-supply-onion-prices-crash-3815362"),S("Deccan Herald: 34,350 quintals, secretary","https://deccanherald.com/india/karnataka/tomato-glut-sours-farmers-fortunes-in-karnatakas-kolar-4090868"),S("FreshPlaza: 3 lakh crates, 5,000 users","https://www.freshplaza.com/europe/article/9867829/kolar-tomato-market-faces-space-constraints-during-peak-season/"),S("Agmarknet profile (via BharatKheti)","https://www.bharatkheti.com/mandi/karnataka/kolar/kolar")]},
+
+{id:"chintamani",name:"Chintamani APMC",city:"Chintamani",state:"Karnataka",lat:13.4,lng:78.06,focus:"tomato",buyer:"farmer",
+ t:null,tFloor:300,tNote:"Tonnage not published; tomato is by far the largest arrival in its profile.",
+ v:486,vNote:"242 licensed traders and 244 commission agents (Agmarknet profile).",
+ mix:{tomato:85,other:15},mixNote:"Agmarknet profile arrival table",
+ why:"A big tomato yard in the Kolar–Chikkaballapur belt, close to Kolar. Worth pairing with Kolar on one trip.",
+ contacts:[C("APMC Chintamani, secretary","N. Kiran","08154-252153","apmcchintarmani@rediffmail.com","ver","Agmarknet profile")],
+ src:[S("Agmarknet profile (via BharatKheti)","https://www.bharatkheti.com/mandi/karnataka/kolar/chintamani")]},
+
+{id:"mysuru",name:"Bandipalya APMC",city:"Mysuru",state:"Karnataka",lat:12.27,lng:76.67,focus:"tomato",buyer:"farmer",
+ t:null,tFloor:200,tNote:"Receives tonnes of tomatoes and other vegetables daily; total not published.",
+ v:2000,vNote:"Over 2,000 traders operate at the yard (Star of Mysore, Dec 2025; includes grain traders).",
+ mix:null,
+ why:"Southern Karnataka's main yard, supplying Kerala and Tamil Nadu. Tomato farmers from Mysuru and Mandya bring produce here and dump it when prices crash.",
+ contacts:[C("APMC Mysuru, assistant secretary","Rekha","","","no","Star of Mysore")],
+ src:[S("Star of Mysore: over 2,000 traders","https://starofmysore.com/?p=479582"),S("Star of Mysore: tomato arrivals","https://starofmysore.com/?p=458708")]},
+
+{id:"hubballi",name:"Amargol APMC",city:"Hubballi",state:"Karnataka",lat:15.39,lng:75.09,focus:"onion",buyer:"trader",
+ t:700,tSeason:true,tNote:"2.09 lakh quintals of onion in one month (Oct 15–Nov 15, 2021): about 700 t a day in season.",
+ v:2204,vNote:"1,158 licensed traders and 1,046 commission agents, plus 909 stockists (Agmarknet profile).",
+ mix:{onion:30,potato:29,other:41},mixNote:"Agmarknet profile arrival table",
+ why:"North Karnataka's main onion market. A large stockist base and local onion that spoils fast after rain: strong Onion Keeper fit.",
+ contacts:[C("APMC Hubballi, secretary","K.H. Guruprasad","0836-232 2251","apmchubli@gmail.com","ver","Agmarknet profile"),C("Hubballi Onion and Potato Traders' Association","Saleem Byahatti, president","","","no","Deccan Herald")],
+ src:[S("Deccan Herald: 2.09 lakh quintals","https://www.deccanherald.com/india/karnataka/onion-arrival-at-hubballi-apmc-comes-down-by-50-1163021.html"),S("Agmarknet profile (via BharatKheti)","https://www.bharatkheti.com/mandi/karnataka/dharwad/hubli-(amaragol)")]},
+
+{id:"madanapalle",name:"Madanapalle Tomato Market",city:"Madanapalle",state:"Andhra Pradesh",lat:13.55,lng:78.5,focus:"tomato",buyer:"farmer",
+ t:1000,tNote:"Typically 900–1,600 t of tomatoes a day in season; as low as 150–500 t in lean months.",
+ v:218,vNote:"218 licensed wholesale functionaries (Agmarknet profile).",
+ mix:{tomato:100},mixNote:"Tomato is the only commodity listed",
+ why:"Called Asia's largest tomato market; supplies much of India. Farmer-heavy, with a market committee that already runs 500 MT of cold storage, so they understand the problem.",
+ contacts:[C("AMC Madanapalle office","","08571-222216","ctramcmpl@gmail.com","ver","Agmarknet profile"),C("AMC Madanapalle, secretary","K. Subba Raghava Raju","9182361494","","ver","Agmarknet profile")],
+ src:[S("FreshPlaza: 900–1,500 t a day","https://www.freshplaza.com/north-america/article/2197925/indian-tomato-trade-picks-up/"),S("Agmarknet profile (via BharatKheti)","https://www.bharatkheti.com/mandi/andhra-pradesh/chittor/madanapalli"),S("The Hindu via inkl: 1,500–1,600 t","https://www.inkl.com/news/vegetable-prices-soar-tomato-sold-at-over-54-a-kg-indian-beans-70")]},
+
+{id:"kurnool",name:"Kurnool Agricultural Market Yard",city:"Kurnool",state:"Andhra Pradesh",lat:15.83,lng:78.04,focus:"onion",buyer:"farmer",
+ t:1500,tSeason:true,tNote:"Over 1,500 t of onions a day in a normal Aug–Nov season; 4–5 lakh quintals a year (record 6.5 lakh).",
+ v:241,vNote:"241 licensed commission agents (Agmarknet profile).",
+ mix:{onion:56,other:44},mixNote:"Agmarknet profile arrival table",
+ why:"Andhra's largest onion market, 4–5 hours from the factory. Farmers here face severe storage shortages in bumper years: Onion Keeper for farmers and FPOs.",
+ contacts:[C("AMC Kurnool office","","08518-257204","","ver","Agmarknet profile"),C("AMC Kurnool, selection grade secretary","R. Jayalakshmi","9182361163","","ver","Agmarknet profile")],
+ src:[S("Deccan Chronicle: over 1,500 t in season","https://deccanchronicle.com/nation/in-other-news/280823/onion-prices-surge-at-kurnool-wholesale-market.html"),S("Deccan Chronicle: 4–5 lakh quintals a year","https://www.deccanchronicle.com/amp/southern-states/andhra-pradesh/onion-output-may-fall-in-kurnool-as-farmers-shun-crop-1893477"),S("Deccan Chronicle: storage crisis","https://www.deccanchronicle.com/southern-states/andhra-pradesh/enam-crash-traders-syndicate-storage-upset-kurnool-onion-farmers-1835991"),S("Agmarknet profile (via BharatKheti)","https://www.bharatkheti.com/mandi/andhra-pradesh/kurnool/kurnool")]},
+
+{id:"vijayawada",name:"Kaleswara Rao & Nunna Vegetable Markets",city:"Vijayawada",state:"Andhra Pradesh",lat:16.515,lng:80.62,focus:"veg",buyer:"vendor",
+ t:null,tFloor:230,tNote:"Total not published; tomato alone runs 160–230 t a day at the Rajiv Gandhi wholesale market.",
+ v:null,vNote:"Count not published; about 50,000 people used to buy at Kaleswara Rao market daily.",
+ mix:null,
+ why:"Coastal Andhra's main vegetable hub, with a busy retail and vendor trade and organised merchant associations.",
+ contacts:[C("Sri Durga Malleswara Wholesale Merchants Association, Nunna","Ajay Kumar, president","","","no","Hans India"),C("Kaleswara Rao Market Ikyata committee","","","","no","Deccan Chronicle")],
+ src:[S("The Hindu via inkl: tomato 160–230 t","https://www.inkl.com/news/vijayawada-onion-tomato-go-out-of-poor-man-s-menu"),S("Hans India: Nunna merchants association","https://www.thehansindia.com/news/cities/vijayawada/hamalis-strike-cripples-activity-at-nunna-vegetable-market-1123038"),S("Deccan Chronicle: 50,000 buyers a day","https://deccanchronicle.com/nation/current-affairs/181116/vegetable-sellers-are-hit-by-money-crunch.html")]},
+
+{id:"oddanchatram",name:"Oddanchatram Vegetable Market",city:"Oddanchatram (Dindigul)",state:"Tamil Nadu",lat:10.488,lng:77.748,focus:"veg",buyer:"farmer",
+ t:230,tOld:true,tNote:"About 230 t a day in TNAU daily arrival reports (Dec 2014): brinjal 55–90 t, small onion 80 t, tomato 21 t.",
+ v:136,vNote:"136 shops on about 5 acres, with more than 500 buyers from Tamil Nadu and Kerala.",
+ mix:{veg:50,onion:35,tomato:9,fruit:6},mixNote:"TNAU arrival report, Dec 2014",
+ why:"A major farmer-to-trader vegetable hub feeding Kerala and southern Tamil Nadu. Small onion and brinjal growers in large numbers.",
+ contacts:[],
+ src:[S("TNAU market profile","https://agritech.tnau.ac.in/dmi/2013/markprof/ottanchatram.html"),S("TNAU daily arrivals, Dec 2014","https://agritech.tnau.ac.in/dmi/2014/december/03_12_2014/Arrivals/Arrivals_03_12_14_9.pdf")]},
+
+{id:"madurai",name:"Mattuthavani Central Vegetable & Flower Market",city:"Madurai",state:"Tamil Nadu",lat:9.945,lng:78.1557,focus:"flower",buyer:"vendor",
+ t:550,tOld:true,tNote:"About 550 t in a TNAU arrival report (July 2014), mostly onions; the flower market has about 10 t of flowers on show and about 2,000 growers selling daily.",
+ v:1000,vNote:"Over 1,000 wholesale and retail outlets (New Indian Express, 2025).",
+ mix:{onion:81,potato:13,veg:4,tomato:2},mixNote:"TNAU arrival report, July 2014 (vegetables only)",
+ why:"Home of Madurai malli (jasmine), a flower that must sell before it blooms, beside a 1,000-outlet vegetable market. Flowers and vendors: a strong Box story.",
+ contacts:[C("Madurai Flower Market Association","Ramachandran ('Pookadai'), president","","","no","PARI"),C("Central Market Vegetables and Perishable Commodities Merchants Coordinated Association","","","","no","TNAU profile")],
+ src:[S("New Indian Express via Magzter: 1,000+ outlets","https://www.magzter.com/en/stories/newspaper/The-New-Indian-Express-Madurai/WASTE-MANAGEMENT-AT-MATTUTHAVANI-MARKET-A-CONCERN"),S("PARI: Madurai flower market","https://ruralindiaonline.org/bn/articles/madurai-its-market-and-the-miraculous-malli"),S("TNAU daily arrivals, July 2014","https://agritech.tnau.ac.in/dmi/2014/july/25_07_2014/Arrivals/Arrivals_25_07_14_7.pdf")]},
+
+{id:"coimbatore",name:"M.G.R. Wholesale Vegetable Market",city:"Coimbatore",state:"Tamil Nadu",lat:11.01,lng:76.96,focus:"onion",buyer:"vendor",
+ t:380,tOld:true,tNote:"About 380 t in a TNAU arrival report (Jan 2014): big onion 120 t, small onion 70 t, tomato 70–80 t.",
+ v:60,vNote:"55–60 wholesale shops; buyers are retailers and vendors.",
+ mix:{onion:50,veg:21,tomato:18,potato:11},mixNote:"TNAU arrival report, Jan 2014",
+ why:"Coimbatore's wholesale vegetable market, whose buyers are retailers and street vendors. Smaller, but a gateway to the western Tamil Nadu belt.",
+ contacts:[],
+ src:[S("TNAU market profile","https://agritech.tnau.ac.in/dmi/2013/markprof/coimbatore.html"),S("TNAU daily arrivals, Jan 2014","https://agritech.tnau.ac.in/dmi/2014/january/20_01_2014/Arrivals/Arrivals_20_01_14_4.pdf")]},
+
+{id:"mettupalayam",name:"Mettupalayam Nilgiris Vegetable Market & Potato Mandis",city:"Mettupalayam",state:"Tamil Nadu",lat:11.3,lng:76.94,focus:"potato",buyer:"trader",
+ t:1300,tOld:true,tSeason:true,tNote:"1,200–1,500 t of potato a day in season (TNAU, 2013–14), plus Nilgiris carrot, cabbage and beans.",
+ v:140,vNote:"100–150 vegetable wholesale shops and 10–15 flower shops.",
+ mix:{potato:95,veg:5},mixNote:"TNAU arrival report, 2013–14 (Nilgiris vegetables under-reported)",
+ why:"The Nilgiris hill-vegetable gateway. Potato holds well, so the Box fit is weaker; carrot, beans and cabbage traders are the opening.",
+ contacts:[],
+ src:[S("TNAU market profile","https://agritech.tnau.ac.in/dmi/2013/markprof/mettupalayam.html"),S("TNAU daily arrivals, Mar 2014","https://agritech.tnau.ac.in/dmi/2014/march/19_03_2014/Arrivals/Arrivals_19_03_14_8.pdf")]},
+
+{id:"trichy",name:"Gandhi Market",city:"Tiruchirappalli",state:"Tamil Nadu",lat:10.8227,lng:78.6966,focus:"mixed",buyer:"vendor",
+ t:660,tOld:true,tNote:"About 660 t in a TNAU arrival report (Sept 2014): onions 240 t, tomato 140 t, banana 110 t, potato 100 t.",
+ v:null,vNote:"Count not published; wholesale and retail trade together.",
+ mix:{onion:37,tomato:21,fruit:17,potato:15,veg:10},mixNote:"TNAU arrival report, Sept 2014",
+ why:"Central Tamil Nadu's wholesale and retail market since 1868, with regular retailers picking up loads daily.",
+ contacts:[],
+ src:[S("TNAU daily arrivals, Sept 2014","https://agritech.tnau.ac.in/dmi/2014/september/23_09_2014/Arrivals/Arrivals_23_09_14_13.pdf"),S("DT Next: 200 t tomatoes in peak season","https://www.dtnext.in/amp/story/news/tamilnadu/vegetable-prices-triple-as-rains-affect-supply")]},
+
+{id:"hosur",name:"Hosur Vegetable Vendors Association Market (Bathalapalli)",city:"Hosur",state:"Tamil Nadu",lat:12.73,lng:77.84,focus:"tomato",buyer:"vendor",
+ t:1200,tOld:true,tNote:"About 1,030–1,090 t of tomatoes a day in TNAU reports (Sept–Oct 2014), plus onion and potato.",
+ v:null,vNote:"Count not published. Buyers are retail shop vendors from Tamil Nadu, Kerala, Karnataka and Andhra.",
+ mix:{tomato:86,onion:6,potato:6,veg:2},mixNote:"TNAU arrival report, Sept 2014",
+ why:"A vendors' association market on the Bengaluru border moving over 1,000 t of tomato a day to vendors from four states. One association, many buyers.",
+ contacts:[C("Hosur Vegetable Vendors Association","","","","no","TNAU profile")],
+ src:[S("TNAU market profile","https://agritech.tnau.ac.in/ta/dmi/2013/markprof/hosur.html"),S("TNAU daily arrivals, Sept 2014","https://agritech.tnau.ac.in/dmi/2014/september/22_09_2014/Arrivals/Arrivals_22_09_14_5.pdf")]}
+];
+
+/* ---------- helpers ---------- */
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt=n=>n==null?"—":Math.round(n).toLocaleString("en-IN");
+const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const R=6371,rad=x=>x*Math.PI/180;
+function km(a,b){const dLat=rad(b.lat-a.lat),dLng=rad(b.lng-a.lng);const h=Math.sin(dLat/2)**2+Math.cos(rad(a.lat))*Math.cos(rad(b.lat))*Math.sin(dLng/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
+M.forEach(m=>{m.road=Math.round(km(HQ,m)*1.3);const x=m.mix||{};m.fitOnion=m.focus==="onion"||(x.onion||0)>=30;m.fitBox=m.focus!=="onion"||((x.veg||0)+(x.tomato||0)+(x.fruit||0)+(x.flower||0))>=20});
+const todayStr=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+
+/* ---------- state ---------- */
+let deals={};        // id -> {stage, owner, next, nextDate, notes, units, extra}
+let db=null,canWrite=true;
+let W=ls.get("ce_w",{V:35,T:30,P:20,B:10,D:5,A:10});
+let sender=ls.get("ce_sender","");
+let selId=null;
+
+/* ---------- scoring ---------- */
+const lg=(x,lo,hi)=>Math.max(0,Math.min(1,(Math.log10(x)-Math.log10(lo))/(Math.log10(hi)-Math.log10(lo))));
+function parts(m){
+  const vf=m.v!=null?lg(m.v,50,4000):0.3;
+  const tv=m.t!=null?m.t:m.tFloor;
+  const tf=tv?lg(tv,100,7000):0.3;
+  const pf=(PERISH[m.focus]||12)/20;
+  const bf=BUYER[m.buyer][1]/10;
+  const df=Math.max(0,1-m.road/900);
+  return [["Vendors and traders",vf*W.V,W.V],["Tonnes a day",tf*W.T,W.T],["Perishability of main crop",pf*W.P,W.P],["Who buys there",bf*W.B,W.B],["Closeness to factory",df*W.D,W.D]];
+}
+function score(m){const p=parts(m);const max=p.reduce((a,x)=>a+x[2],0)||1;return Math.round(p.reduce((a,x)=>a+x[1],0)/max*100)}
+const scColor=s=>s>=70?"#111111":s>=55?"#444444":s>=40?"#6e6e6e":"#9a9a9a";
+const units=m=>m.v?Math.round(m.v*W.A/100):null;
+const stageOf=id=>(deals[id]&&deals[id].stage)||"prospect";
+const stageName=s=>(STAGES.find(x=>x[0]===s)||STAGES[0])[1];
+const hasPhone=m=>m.contacts.some(c=>c.phone)||!!(deals[m.id]&&deals[m.id].extra);
+const hasEmail=m=>m.contacts.some(c=>c.email);
+
+/* ---------- filters ---------- */
+[...new Set(M.map(m=>m.state))].sort().forEach(s=>$("fState").insertAdjacentHTML("beforeend",`<option>${esc(s)}</option>`));
+Object.entries(CROPS).filter(([k])=>k!=="other").forEach(([k,v])=>$("fFocus").insertAdjacentHTML("beforeend",`<option value="${k}">${esc(v[0])}</option>`));
+STAGES.forEach(([k,v])=>$("fStage").insertAdjacentHTML("beforeend",`<option value="${k}">${esc(v)}</option>`));
+$("legend").innerHTML=Object.entries(CROPS).filter(([k])=>k!=="other").map(([k,v])=>`<span><i style="background:${v[1]}"></i>${esc(v[0])}</span>`).join("");
+
+function filtered(){
+  const q=$("q").value.trim().toLowerCase(),st=$("fState").value,fo=$("fFocus").value,fi=$("fFit").value,sg=$("fStage").value,co=$("fContact").value;
+  return M.filter(m=>(!q||(m.name+" "+m.city).toLowerCase().includes(q))&&(!st||m.state===st)&&(!fo||m.focus===fo)&&(!fi||(fi==="onion"?m.fitOnion:m.fitBox))&&(!sg||stageOf(m.id)===sg)&&(!co||(co==="phone"?hasPhone(m):co==="email"?hasEmail(m):!hasPhone(m)&&!hasEmail(m))))
+    .map(m=>({m,s:score(m)})).sort((a,b)=>b.s-a.s);
+}
+
+/* ---------- map ---------- */
+const COAST=[[19.6,72.85],[18.9,72.8],[17.9,73.0],[17.0,73.3],[15.5,73.8],[14.8,74.1],[13.9,74.6],[12.9,74.85],[11.9,75.35],[11.25,75.77],[10.0,76.25],[9.0,76.5],[8.3,77.2],[8.08,77.55],[8.8,78.15],[9.2,78.9],[9.3,79.3],[10.3,79.85],[10.8,79.85],[11.9,79.83],[13.08,80.29],[14.4,80.15],[15.5,80.05],[15.9,80.5],[16.2,81.15],[16.9,82.3],[17.7,83.3],[18.3,84.0],[19.0,84.75],[19.6,85.3]];
+const REG={south:{n:19.6,s:7.7,w:72.6,e:84.2},hyd:{n:17.56,s:17.26,w:78.2,e:78.8},blr:{n:13.7,s:12.15,w:76.4,e:78.75}};
+let B=REG.south;const K=Math.cos(rad(13.5));
+document.querySelectorAll("#zoom button").forEach(b=>b.addEventListener("click",()=>{B=REG[b.dataset.r];document.querySelectorAll("#zoom button").forEach(x=>x.setAttribute("aria-pressed",x===b));drawMap(lastRows)}));
+function drawMap(rows){
+  const svg=$("map"),w=svg.clientWidth||600,sx=(B.e-B.w)*K,sy=B.n-B.s,h=Math.round(w*sy/sx);
+  svg.setAttribute("viewBox",`0 0 ${w} ${h}`);svg.style.height=h+"px";
+  const P=(lat,lng)=>[((lng-B.w)*K)/sx*w,(B.n-lat)/sy*h];
+  const land=COAST.map(([a,b])=>P(a,b).map(n=>n.toFixed(1)).join(",")).join(" ")+" "+P(B.n+1,85.3).join(",")+" "+P(B.n+1,72.85).join(",");
+  const shown=new Set(rows.map(r=>r.m.id));
+  const [hx,hy]=P(HQ.lat,HQ.lng);
+  let out=`<polygon points="${land}" style="fill:light-dark(#e9e9e9,#2a2a2a);stroke:light-dark(#cfcfcf,#3d3d3d)" stroke-width="1.5"/>`;
+  out+=`<text x="${P(16.5,73.0)[0]}" y="${P(16.5,73.0)[1]}" font-size="12" style="fill:var(--mute)" font-style="italic">Arabian Sea</text><text x="${P(13.5,81.4)[0]}" y="${P(13.5,81.4)[1]}" font-size="12" style="fill:var(--mute)" font-style="italic">Bay of Bengal</text>`;
+  [["Telangana",18.2,79.0],["Andhra Pradesh",15.2,79.4],["Karnataka",14.4,75.9],["Tamil Nadu",11.2,78.6],["Kerala",10.2,76.55]].forEach(([n,a,b])=>{const[x,y]=P(a,b);out+=`<text x="${x}" y="${y}" font-size="11" style="fill:var(--mute)" text-anchor="middle" opacity=".7">${n}</text>`});
+  M.slice().sort((a,b)=>(b.v||0)-(a.v||0)).forEach(m=>{
+    const [x,y]=P(m.lat,m.lng),r=m.v?4+Math.sqrt(m.v)/4:7,col=CROPS[m.focus][1],on=shown.has(m.id),sel=m.id===selId;
+    out+=`<g class="pin" data-id="${m.id}" tabindex="0" role="button" aria-label="${esc(m.name)}" style="cursor:pointer;opacity:${on?1:.18}"><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}" style="fill:${m.v?col:"transparent"};stroke:${sel?"var(--ink)":col}" fill-opacity=".8" stroke-width="${sel?3:m.v?1:2.5}"/></g>`;
+  });
+  out+=`<rect x="${hx-6}" y="${hy-6}" width="12" height="12" style="fill:var(--ink);stroke:var(--bg)" stroke-width="2"/><text x="${B===REG.south?hx-10:hx+10}" y="${hy-10}" font-size="12" font-weight="600" text-anchor="${B===REG.south?"end":"start"}" style="fill:var(--ink)">ColdEasy factory</text>`;
+  const zoomed=B!==REG.south;
+  const labelled=new Set(["koyambedu","bowenpally","kolar","madanapalle","kurnool","yeshwanthpur","hubballi","madurai","coimbatore","vijayawada","mysuru","trichy","hosur","oddanchatram"]);
+  const left=new Set(zoomed?["yeshwanthpur","binnymill","gudimalkapur","mysuru","batasingaram"]:["yeshwanthpur","mysuru","coimbatore","oddanchatram","hosur"]);
+  M.filter(m=>(zoomed||labelled.has(m.id))&&shown.has(m.id)).forEach(m=>{const[x,y]=P(m.lat,m.lng);if(x<0||y<0||x>w||y>h)return;const l=left.has(m.id);const txt=zoomed?m.name.split(" (")[0]:m.id==="bowenpally"?"Hyderabad (6)":m.id==="yeshwanthpur"?"Bengaluru (3)":m.city.split(" (")[0];out+=`<text x="${x+(l?-12:12)}" y="${y+4}" font-size="${zoomed?12:11}" style="fill:var(--ink)" text-anchor="${l?"end":"start"}" pointer-events="none">${esc(txt)}</text>`});
+  svg.innerHTML=out;
+}
+$("map").addEventListener("click",e=>{const g=e.target.closest(".pin");if(g)openMarket(g.dataset.id)});
+$("map").addEventListener("keydown",e=>{const g=e.target.closest(".pin");if(g&&(e.key==="Enter"||e.key===" ")){e.preventDefault();openMarket(g.dataset.id)}});
+
+/* ---------- list ---------- */
+function drawList(rows){
+  $("lcount").textContent=rows.length+" markets, best first";
+  $("list").innerHTML=rows.map(({m,s},i)=>{
+    const st=stageOf(m.id),u=units(m);
+    return `<li class="${m.id===selId?"sel":""}"><button class="row" data-id="${m.id}">
+      <span class="score" style="background:${scColor(s)}" title="Sales potential score">${s}</span>
+      <span><span class="rname">${esc(m.name)}</span><br><span class="rmeta">${esc(m.city)}, ${esc(m.state)} · ${fmt(m.road)} km by road</span>
+        <span class="chips"><span class="chip c" style="background:${CROPS[m.focus][1]}">${esc(CROPS[m.focus][0])}</span>${m.fitOnion?'<span class="chip">Onion Keeper</span>':''}${m.fitBox?'<span class="chip">ColdEasy Box</span>':''}<span class="chip">${esc(stageName(st))}</span>${hasPhone(m)?'<span class="chip">phone</span>':''}${hasEmail(m)?'<span class="chip">email</span>':''}</span></span>
+      <span class="rnum"><b>${m.t!=null?fmt(m.t)+" t":"n/p"}</b>a day<br><b>${m.v!=null?fmt(m.v):"n/p"}</b>vendors${u?`<br>~${fmt(u)} units`:""}</span>
+    </button></li>`}).join("");
+}
+$("list").addEventListener("click",e=>{const b=e.target.closest("button.row");if(b)openMarket(b.dataset.id)});
+
+/* ---------- email ---------- */
+function mailFor(m){
+  const c=m.contacts.find(x=>x.email)||m.contacts.find(x=>x.name)||m.contacts[0];
+  const to=c&&c.email?c.email:"";
+  const greet=c&&c.name&&!/\(/.test(c.name)?"Dear "+c.name.split(",")[0]+",":"Dear Sir/Madam,";
+  const org=c?c.role.split(" (")[0]:"the market committee";
+  const onion=m.fitOnion,box=m.fitBox;
+  const scale=[m.t!=null?`handles around ${fmt(m.t)} tonnes of produce a day`:"",m.v!=null?`is home to about ${fmt(m.v)} shops, traders and vendors`:""].filter(Boolean).join(" and ");
+  const crop=CROPS[m.focus][0].toLowerCase();
+  let pitch=[];
+  if(box)pitch.push(`Our ColdEasy Box is a compact, modular cold store for fruit, vegetables and flowers. It needs no refrigerant and no grid power, doubles shelf life and cuts weight loss by up to 80%. A vegetable vendor in Moghalpura, Hyderabad told us he used to lose 6–7 kg of produce every day; with the Box he now saves that money.`);
+  if(onion)pitch.push(`For onion traders and growers, our Onion Keeper controls temperature, humidity and airflow to cut spoilage and extend the life of stored onions, so stock can be held through price swings.`);
+  const subj=`ColdEasy for ${m.name.split(" (")[0]}: less spoilage for your members`;
+  const body=`${greet}
+
+I'm ${sender||"[your name]"} from ColdEasy, a Hyderabad company that builds affordable, off-grid cold storage for farmers and street vendors.
+
+${m.name.split(" (")[0]}${scale?" "+scale:""}. With so much ${crop} changing hands every day, even a small cut in spoilage adds up to real money for your members.
+
+${pitch.join("\n\n")}
+
+Could we meet for 20 minutes in the next two weeks? We would also like to set up a free live demo at the market so members can see the product working in the heat, and talk about terms for ${org.toLowerCase().includes("association")?"association members":"traders and vendors in the market"}.
+
+Regards,
+${sender||"[your name]"}
+ColdEasy · coldeasy.in
+info@coldeasy.in · +91 91829 68542`;
+  const call=`"Namaste, I'm ${sender||"[name]"} from ColdEasy in Hyderabad. We make cold storage that runs without electricity, for ${box?"fruit, vegetable and flower vendors":"onion traders"}. ${m.v?"With "+fmt(m.v)+" traders and vendors at "+m.name.split(" (")[0]+", ":""}we'd like to show it to your members. Can we meet this week and arrange a demo day?"`;
+  return {to,subj,body,call};
+}
+
+/* ---------- drawer ---------- */
+function openMarket(id){
+  selId=id;const m=M.find(x=>x.id===id);if(!m)return;
+  const d=deals[id]||{},s=score(m),p=parts(m),mail=mailFor(m),u=units(m);
+  const mix=m.mix?Object.entries(m.mix):null;
+  $("drawer").innerHTML=`
+  <div class="dtop"><div><h2 id="dName">${esc(m.name)}</h2><div class="sub">${esc(m.city)}, ${esc(m.state)} · ${esc(BUYER[m.buyer][0])}</div></div><button class="btn" id="dClose" aria-label="Close">Close</button></div>
+  <div class="stages" role="group" aria-label="Deal stage">${STAGES.map(([k,v])=>`<button data-st="${k}" aria-pressed="${stageOf(id)===k}">${esc(v)}</button>`).join("")}</div>
+  <div class="figs">
+    <div class="fig"><b style="color:${scColor(s)}">${s}</b><span>sales potential / 100</span></div>
+    <div class="fig"><b>${m.t!=null?fmt(m.t)+" t":"n/p"}</b><span>produce a day${m.tSeason?" (season)":""}${m.tOld?" (older report)":""}</span></div>
+    <div class="fig"><b>${m.v!=null?fmt(m.v):"n/p"}</b><span>shops, traders and vendors</span></div>
+    <div class="fig"><b>${u?"~"+fmt(u):"—"}</b><span>units if ${W.A}% buy one</span></div>
+    <div class="fig"><b>${fmt(m.road)} km</b><span>approx. road distance from Gopanpally</span></div>
+  </div>
+  <p>${esc(m.why)}</p>
+  <h3>Volume and vendors</h3>
+  <p class="note">${esc(m.tNote)}</p><p class="note">${esc(m.vNote)}</p>
+  ${mix?`<h3>What moves here</h3><div class="mix">${mix.map(([k,v])=>`<div style="width:${v}%;background:${CROPS[k][1]}" title="${esc(CROPS[k][0])} ${v}%"></div>`).join("")}</div><div class="mixl">${mix.map(([k,v])=>`<span><b style="color:${CROPS[k][1]}">■</b> ${esc(CROPS[k][0])} ${v}%</span>`).join("")}</div><p class="note">${esc(m.mixNote)}. Approximate.</p>`:""}
+  <h3>Why it scores ${s}</h3>
+  <div class="bars">${p.map(([n,v,mx])=>`<div class="b"><span>${esc(n)}</span><span class="track"><span class="fill" style="display:block;width:${mx?v/mx*100:0}%"></span></span><span>${v.toFixed(0)}/${mx}</span></div>`).join("")}</div>
+  ${m.v==null||m.t==null?'<p class="note">Where a figure is not published, the score uses a cautious placeholder; it will rise once you add the real number from a visit.</p>':""}
+  <h3>Who to reach</h3>
+  ${m.contacts.length?`<table class="ct"><thead><tr><th>Organisation / role</th><th>Name</th><th>Phone</th><th>Email</th><th>Status</th></tr></thead><tbody>${m.contacts.map(c=>`<tr><td>${esc(c.role)}</td><td>${esc(c.name)||"—"}</td><td>${c.phone?`<a href="tel:${esc(c.phone.replace(/[^\d+]/g,""))}">${esc(c.phone)}</a>`:"—"}</td><td>${c.email?esc(c.email):"—"}</td><td><span class="tag ${c.status==="ok"?"ok":c.status==="ver"?"ver":"no"}">${c.status==="ver"?"verify":c.status==="ok"?"confirmed":"needs number"}</span><br><span class="note">${esc(c.src)}</span></td></tr>`).join("")}</tbody></table>`:'<p class="note">No published contact found. Find the association office on your first visit and add it below.</p>'}
+  <h3>Ready-to-send email</h3>
+  <div class="row2"><label class="fld">Your name (used in drafts)<input id="sender" value="${esc(sender)}" autocomplete="name"></label><label class="fld">To<input id="mTo" value="${esc(mail.to)}" readonly></label></div>
+  <p><b>Subject:</b> <span id="mSubj">${esc(mail.subj)}</span></p>
+  <div class="mail" id="mBody">${esc(mail.body)}</div>
+  <p><button class="btn pri" id="cpMail">Copy email</button> <button class="btn" id="cpCall">Copy call opener</button> <span class="saved" id="cpMsg" aria-live="polite"></span></p>
+  <p class="note">Call opener: ${esc(mail.call)}</p>
+  <h3>Your team's notes</h3>
+  <div class="row2">
+    <label class="fld">Owner<input id="dOwner" value="${esc(d.owner||"")}"></label>
+    <label class="fld">Next step date<input type="date" id="dDate" value="${esc(d.nextDate||"")}"></label>
+  </div>
+  <label class="fld" style="margin-top:10px">Next step<input id="dNext" value="${esc(d.next||"")}" placeholder="e.g. Call secretary, book demo slot"></label>
+  <div class="row2" style="margin-top:10px">
+    <label class="fld">Units ordered or quoted<input type="number" min="0" id="dUnits" value="${esc(d.units||"")}"></label>
+    <label class="fld">Contacts found on visits<input id="dExtra" value="${esc(d.extra||"")}" placeholder="Name, role, phone"></label>
+  </div>
+  <label class="fld" style="margin-top:10px">Notes<textarea id="dNotes">${esc(d.notes||"")}</textarea></label>
+  <p><button class="btn pri" id="dSave">Save for the team</button><span class="saved" id="dMsg" aria-live="polite"></span></p>
+  <h3>Sources</h3>
+  <ul class="src">${m.src.map(x=>`<li><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.label)}</a></li>`).join("")}</ul>`;
+  $("dlg").hidden=false;$("dClose").focus();
+  $("dClose").onclick=closeDlg;
+  $("drawer").querySelectorAll("[data-st]").forEach(b=>b.onclick=()=>{$("drawer").querySelectorAll("[data-st]").forEach(x=>x.setAttribute("aria-pressed",x===b));saveDeal(id,{stage:b.dataset.st})});
+  $("sender").oninput=e=>{sender=e.target.value;ls.set("ce_sender",sender);const nm=mailFor(m);$("mBody").textContent=nm.body};
+  const copy=(t,msg)=>{try{navigator.clipboard.writeText(t).then(()=>$("cpMsg").textContent=msg,()=>$("cpMsg").textContent="Copy blocked: select the text instead")}catch(e){$("cpMsg").textContent="Copy blocked: select the text instead"}};
+  $("cpMail").onclick=()=>{const nm=mailFor(m);copy("Subject: "+nm.subj+"\n\n"+nm.body,"Email copied")};
+  $("cpCall").onclick=()=>copy(mailFor(m).call,"Call opener copied");
+  $("dSave").onclick=()=>{saveDeal(id,{owner:$("dOwner").value.trim(),nextDate:$("dDate").value,next:$("dNext").value.trim(),units:$("dUnits").value,extra:$("dExtra").value.trim(),notes:$("dNotes").value}).then(ok=>$("dMsg").textContent=ok?"Saved":"Saved on this device only")};
+  render(false);
+}
+function closeDlg(){$("dlg").hidden=true;selId=null;render(false)}
+$("dlg").addEventListener("click",e=>{if(e.target.id==="dlg")closeDlg()});
+addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("dlg").hidden)closeDlg()});
+
+/* ---------- saving ---------- */
+const pending={};
+async function saveDeal(id,patch){
+  const next={...(deals[id]||{stage:"prospect"}),...patch,updated:new Date().toISOString()};
+  deals[id]=next;ls.set("ce_deals",deals);render(false);
+  if(useApi){try{const r=await fetch("/api/deals",{method:"POST",headers:{"content-type":"application/json"},credentials:"same-origin",body:JSON.stringify({id,deal:next})});if(r.status===401){location.href="/login";return false}return r.ok}catch(e){return false}}
+  if(!db||!canWrite)return false;
+  while(pending[id])await pending[id];
+  try{pending[id]=db.doc("deals/"+id).set(next);await pending[id];return true}
+  catch(e){if(e&&e.code==="invalid_argument"){canWrite=false;$("sync").textContent="View only: your edits stay on this device"}return false}
+  finally{pending[id]=null}
+}
+
+/* ---------- pipeline & today ---------- */
+function drawBoard(){
+  $("board").innerHTML=STAGES.map(([k,v])=>{const ms=M.filter(m=>stageOf(m.id)===k).map(m=>({m,s:score(m)})).sort((a,b)=>b.s-a.s);
+    return `<div class="col"><h3><span>${esc(v)}</span><span>${ms.length}</span></h3>${ms.map(({m,s})=>{const d=deals[m.id]||{};return `<button class="card" data-id="${m.id}"><b>${esc(m.name.split(" (")[0])}</b><span>${esc(m.city.split(" (")[0])} · score ${s}${d.owner?" · "+esc(d.owner):""}</span>${d.next?`<br><span>Next: ${esc(d.next)}${d.nextDate?" ("+esc(d.nextDate)+")":""}</span>`:""}</button>`}).join("")}</div>`}).join("");
+}
+$("board").addEventListener("click",e=>{const b=e.target.closest(".card");if(b)openMarket(b.dataset.id)});
+function drawToday(){
+  const d=new Date();$("tdate").textContent=d.toLocaleDateString("en-IN",{weekday:"long",day:"numeric",month:"long"});
+  const cnt=k=>M.filter(m=>stageOf(m.id)===k).length;
+  const won=M.reduce((a,m)=>a+(stageOf(m.id)==="won"||stageOf(m.id)==="pilot"?Number((deals[m.id]||{}).units)||0:0),0);
+  const reach=M.filter(m=>stageOf(m.id)!=="prospect"&&stageOf(m.id)!=="lost").reduce((a,m)=>a+(m.v||0),0);
+  $("kpis").innerHTML=[[M.length,"markets mapped"],[cnt("contacted")+cnt("meeting")+cnt("demo"),"in conversation"],[cnt("demo"),"demos at markets"],[cnt("pilot")+cnt("won"),"pilot or won"],[fmt(won),"units ordered"],[fmt(reach),"vendors in markets we're working"]].map(([a,b])=>`<div class="kpi"><b>${a}</b><span>${b}</span></div>`).join("");
+  const t=todayStr();
+  const due=M.filter(m=>{const x=deals[m.id];return x&&x.nextDate&&x.nextDate<=t&&!["won","lost"].includes(stageOf(m.id))}).sort((a,b)=>deals[a.id].nextDate.localeCompare(deals[b.id].nextDate));
+  $("due").innerHTML=due.length?due.map(m=>{const x=deals[m.id];return `<li><button data-id="${m.id}"><span><b>${esc(m.name.split(" (")[0])}</b><br><span class="note">${esc(x.next||"Next step")}</span></span><span class="${x.nextDate<t?"late":""}">${esc(x.nextDate)}</span></button></li>`}).join(""):'<li class="note" style="padding:12px 6px">Nothing due. Set a next step and date on a market and it lands here on the day.</li>';
+  const nx=M.filter(m=>stageOf(m.id)==="prospect").map(m=>({m,s:score(m)})).sort((a,b)=>b.s-a.s).slice(0,8);
+  $("next").innerHTML=nx.map(({m,s})=>`<li><button data-id="${m.id}"><span><b>${esc(m.name.split(" (")[0])}</b><br><span class="note">${esc(m.city.split(" (")[0])} · ${m.v!=null?fmt(m.v)+" vendors":"vendors n/p"} · ${hasPhone(m)?"has phone":"needs contact"}</span></span><span style="font-weight:700;color:${scColor(s)}">${s}</span></button></li>`).join("");
+}
+["due","next"].forEach(i=>$(i).addEventListener("click",e=>{const b=e.target.closest("button[data-id]");if(b)openMarket(b.dataset.id)}));
+
+/* ---------- weights ---------- */
+[["V","wV","oV"],["T","wT","oT"],["P","wP","oP"],["B","wB","oB"],["D","wD","oD"],["A","wA","oA"]].forEach(([k,i,o])=>{const el=$(i);el.value=W[k];$(o).textContent=W[k]+(k==="A"?"%":"");el.addEventListener("input",()=>{W[k]=+el.value;$(o).textContent=W[k]+(k==="A"?"%":"");ls.set("ce_w",W);render()})});
+
+/* ---------- render & routing ---------- */
+let lastRows=[];
+function render(mapToo=true){lastRows=filtered();drawList(lastRows);drawMap(lastRows);const v=view();if(v==="pipeline")drawBoard();if(v==="today")drawToday()}
+["q","fState","fFocus","fFit","fStage","fContact"].forEach(i=>$(i).addEventListener("input",()=>render()));
+const view=()=>({"#pipeline":"pipeline","#today":"today"})[location.hash]||"markets";
+function route(){const v=view();document.querySelectorAll(".view").forEach(s=>s.hidden=s.id!==v);document.querySelectorAll("#nav a").forEach(a=>{if(a.dataset.v===v)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});render()}
+addEventListener("hashchange",route);
+new ResizeObserver(()=>drawMap(lastRows)).observe($("map"));
+
+/* CSV copy and export */
+const csvRows=()=>lastRows.map(({m,s})=>({Market:m.name,City:m.city,State:m.state,Score:s,"Crop focus":CROPS[m.focus][0],"Tonnes a day":m.t??"","Vendors":m.v??"","Road km":m.road,Stage:stageName(stageOf(m.id)),Contacts:m.contacts.map(c=>[c.role,c.name,c.phone,c.email].filter(Boolean).join(" / ")).join(" | "),Email:mailFor(m).to}));
+$("copyCsv").addEventListener("click",()=>{const r=csvRows(),h=Object.keys(r[0]||{});const q=v=>'"'+String(v).replace(/"/g,'""')+'"';const t=[h.map(q).join(","),...r.map(x=>h.map(k=>q(x[k])).join(","))].join("\n");try{navigator.clipboard.writeText(t).then(()=>$("copyCsv").textContent="Copied",()=>$("copyCsv").textContent="Copy blocked")}catch(e){$("copyCsv").textContent="Copy blocked"}});
+addEventListener("claude:export",e=>e.detail.setRows("#list",csvRows()));
+
+/* ---------- boot ---------- */
+deals=ls.get("ce_deals",{});
+route();
+const timer=setTimeout(()=>{if(!db)$("sync").textContent="Team data can't be reached yet; edits are kept on this device"},10000);
+/* hosted outside Claude (e.g. Vercel): team data comes from /api/deals */
+let useApi=false;
+async function loadApi(){
+  try{const r=await fetch("/api/deals",{credentials:"same-origin",cache:"no-store"});
+    if(r.status===401){location.href="/login";return}
+    if(!r.ok)throw 0;const j=await r.json();useApi=true;clearTimeout(timer);
+    deals=j.deals||{};ls.set("ce_deals",deals);
+    $("sync").textContent="Team data live · "+Object.keys(deals).length+" markets with activity";
+    if(selId&&!$("dlg").hidden)render(false);else render();
+  }catch(e){if(!useApi)$("sync").textContent="Team data unavailable; edits are kept on this device"}
+}
+if(!window.claude){loadApi();setInterval(()=>{if(!document.hidden)loadApi()},30000);}
+else (async()=>{
+  try{db=await window.claude?.use?.("db")}catch(e){db=null}
+  if(!db){clearTimeout(timer);$("sync").textContent="Working offline: edits are kept on this device";return}
+  db.collection("deals").onSnapshot(snap=>{
+    const fresh={};snap.docs.forEach(d=>{if(d.exists)fresh[d.id]={...d.data()}});
+    if(!snap.metadata.fromCache){clearTimeout(timer);$("sync").textContent="Team data live · "+snap.size+" markets with activity"}
+    deals=fresh;ls.set("ce_deals",deals);
+    if(selId&&!$("dlg").hidden){/* keep drawer fields untouched while open */render(false)}else render();
+  },err=>{clearTimeout(timer);$("sync").textContent="Team data unavailable; edits are kept on this device"});
+})();
+}
+</script>
+</body>
+</html>

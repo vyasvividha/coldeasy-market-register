@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ColdEasy Market Register</title>
+<style>
+:root{color-scheme:light dark}
+body{margin:0;min-height:100vh;display:grid;place-items:center;font:16px/1.5 system-ui,sans-serif;background:light-dark(#fff,#0f0f0f);color:light-dark(#111,#f2f2f2)}
+main{width:min(380px,92vw)}
+h1{font-size:30px;line-height:1.1;margin:0 0 6px}
+p{margin:0 0 24px;color:light-dark(#666,#a3a3a3)}
+input,button{width:100%;font:inherit;min-height:48px;border-radius:8px;padding:0 14px;box-sizing:border-box}
+input{border:1px solid light-dark(#cfcfcf,#3d3d3d);background:transparent;color:inherit;font-size:16px}
+button{margin-top:12px;border:0;background:light-dark(#111,#f2f2f2);color:light-dark(#fff,#111);font-weight:600;cursor:pointer}
+#err{color:#c0392b;min-height:24px;margin-top:10px;font-size:14px}
+</style></head>
+<body><main>
+<h1>ColdEasy Market Register</h1>
+<p>Enter the team password to open the register.</p>
+<form id="f"><label for="pw" style="position:absolute;left:-9999px">Password</label>
+<input id="pw" type="password" autocomplete="current-password" placeholder="Password" required autofocus>
+<button type="submit">Open</button><div id="err" role="alert"></div></form>
+</main>
+<script>
+document.getElementById("f").addEventListener("submit",async e=>{
+  e.preventDefault();const err=document.getElementById("err");err.textContent="";
+  const r=await fetch("/api/login",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({password:document.getElementById("pw").value})});
+  if(r.ok){const n=new URLSearchParams(location.search).get("next")||"/";location.href=n.startsWith("/")&&!n.startsWith("//")?n:"/"}
+  else err.textContent=r.status===401?"Wrong password. Try again.":"Login isn't set up yet: the APP_PASSWORD setting is missing.";
+});
+</script></body></html>
